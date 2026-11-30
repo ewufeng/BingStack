@@ -37,7 +37,7 @@ const courses = [
   ["LING 114", "Language and Society", "Linguistics", "L"],
 ];
 
-const colors = ["bg-[#eae5f5] text-[#302b3c]", "bg-[#dfefe4] text-[#345b42]", "bg-[#f6e5d9] text-[#704d3b]", "bg-[#dce9f3] text-[#35536b]", "bg-[#f3dfe2] text-[#71434b]", "bg-[#f5edcf] text-[#665922]"];
+const colors = ["bg-(--color-directory-lavender) text-(--color-directory-on-lavender)", "bg-(--color-accent-soft) text-(--color-accent)", "bg-(--color-directory-peach) text-(--color-directory-on-peach)", "bg-(--color-directory-blue) text-(--color-directory-on-blue)", "bg-(--color-directory-rose) text-(--color-directory-on-rose)", "bg-(--color-directory-yellow) text-(--color-directory-on-yellow)"];
 
 export default function CoursesPage() {
   const [query, setQuery] = useState("");
@@ -59,34 +59,34 @@ export default function CoursesPage() {
   ), [query]);
 
   return (
-    <main className="overflow-hidden bg-[var(--canvas)] text-[var(--ink)] transition-[background,color] duration-200">
+    <main className="flex min-h-screen flex-col overflow-hidden bg-(--color-canvas) text-(--color-ink) transition-page-theme duration-200">
       <Navbar activePage="courses" />
 
-      <section className="mx-auto min-h-[calc(100vh_-_220px)] w-[calc(100%_-_32px)] max-w-[420px] py-[42px] min-[521px]:min-h-[calc(100vh_-_250px)] min-[521px]:w-[calc(100%_-_40px)] min-[521px]:max-w-[980px] min-[521px]:py-16 min-[521px]:pb-20">
-        <div className="mx-auto max-w-[620px] text-center">
-          <div className="flex items-center justify-center gap-[9px] text-[10px] font-bold tracking-[1.5px] text-[var(--muted)]"><span className="size-[7px] rounded-full bg-[#36aa7d] shadow-[0_0_0_3px_color-mix(in_srgb,#36aa7d_16%,transparent)]" /> BINGHAMTON UNIVERSITY</div>
-          <h1 className="!mb-[10px] !mt-[18px] text-[42px] leading-[1.05] tracking-[-2px] min-[521px]:text-[clamp(40px,6vw,58px)] min-[521px]:tracking-[-2.5px]">Find your course.</h1>
-          <p className="!mb-0 text-xs leading-[1.6] text-[var(--muted)] min-[521px]:text-sm">Find your people, share what you know, and get through the semester together.</p>
-          <label className="mx-auto mt-7 flex h-[50px] w-full max-w-[610px] items-center gap-3 rounded-lg border border-[var(--line)] bg-[var(--canvas)] px-3 text-left text-[var(--muted)] shadow-[0_6px_22px_#00000008] focus-within:border-[var(--muted)] focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ink)_7%,transparent)] min-[521px]:h-14 min-[521px]:px-4">
-            <SearchIcon /><input className="min-w-0 flex-1 border-0 bg-transparent !text-xs text-[var(--ink)] outline-none placeholder:text-[var(--muted)] min-[521px]:!text-sm" data-course-search autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by course, subject, or code..." aria-label="Search courses" /><kbd className="whitespace-nowrap rounded border border-[var(--line)] px-1.5 py-1 text-[9px] text-[var(--muted)] max-[520px]:hidden">⌘ K</kbd>
+      <section className="mx-auto w-full max-w-113 flex-1 px-4 py-10.5 course-sm:max-w-255 course-sm:px-5 course-sm:pt-16 course-sm:pb-20">
+        <div className="mx-auto max-w-155 text-center">
+          <div className="flex items-center justify-center gap-2.25 text-eyebrow font-bold tracking-eyebrow text-(--color-muted)"><span className="size-1.75 rounded-full bg-(--color-accent) shadow-course-accent" /> BINGHAMTON UNIVERSITY</div>
+          <h1 className="mb-2.5 mt-4.5 text-directory-title leading-directory-title tracking-directory-title course-sm:text-directory-title-wide course-sm:tracking-directory-title-wide">Find your course.</h1>
+          <p className="mb-0 text-xs leading-copy text-(--color-muted) course-sm:text-sm">Find your people, share what you know, and get through the semester together.</p>
+          <label className="mx-auto mt-7 flex h-12.5 w-full max-w-152.5 items-center gap-3 rounded-lg border border-(--color-control-line) bg-(--color-surface) px-3 text-left text-(--color-muted) shadow-course-search focus-within:border-(--color-accent) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--color-accent) course-sm:h-14 course-sm:px-4">
+            <SearchIcon /><input className="min-w-0 flex-1 border-0 bg-transparent text-xs text-(--color-ink) outline-none placeholder:text-(--color-muted) course-sm:text-sm" data-course-search autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by course, subject, or code..." aria-label="Search courses" /><kbd className="whitespace-nowrap rounded border border-(--color-line) px-1.5 py-1 text-caption text-(--color-muted) max-course-sm:hidden">⌘ K</kbd>
           </label>
-          <div className="mt-[10px] text-[11px] text-[var(--muted)]">Try <button className="cursor-pointer border-0 bg-transparent px-0.5 !text-[var(--body)] underline" onClick={() => setQuery("CS")}>CS</button>, <button className="cursor-pointer border-0 bg-transparent px-0.5 !text-[var(--body)] underline" onClick={() => setQuery("MATH")}>MATH</button>, or <button className="cursor-pointer border-0 bg-transparent px-0.5 !text-[var(--body)] underline" onClick={() => setQuery("Biology")}>Biology</button></div>
+          <div className="mt-2.5 text-detail text-(--color-muted)">Try <button className="cursor-pointer border-0 bg-transparent px-0.5 text-(--color-body) underline" onClick={() => setQuery("CS")}>CS</button>, <button className="cursor-pointer border-0 bg-transparent px-0.5 text-(--color-body) underline" onClick={() => setQuery("MATH")}>MATH</button>, or <button className="cursor-pointer border-0 bg-transparent px-0.5 text-(--color-body) underline" onClick={() => setQuery("Biology")}>Biology</button></div>
         </div>
 
-        <div className="mt-12 flex items-end justify-between border-b border-[var(--line)] pb-[13px] min-[521px]:mt-16"><div><div className="text-[10px] font-bold tracking-[1.5px] text-[var(--muted)]">COURSE DIRECTORY</div><h2 className="!mb-0 !mt-2 text-[22px] tracking-[-.5px]">{query ? `Results for “${query}”` : "Explore courses"}</h2></div><span className="text-[11px] text-[var(--muted)]">{filteredCourses.length} courses</span></div>
-        <div className="mt-[14px] grid grid-cols-1 gap-2 min-[521px]:grid-cols-2 min-[761px]:grid-cols-3">
-          {filteredCourses.map(([code, name, department, initials], index) => <a href={`#course-${code.toLowerCase().replaceAll(" ", "-")}`} className="relative flex min-h-[80px] min-w-0 items-center gap-3 rounded-[7px] border border-[var(--line)] bg-[var(--canvas)] py-[13px] pl-[13px] pr-7 text-[var(--ink)] transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-[var(--muted)]" key={code}>
-            <div className={`grid size-9 shrink-0 place-items-center rounded-[7px] text-xs font-bold ${colors[index % colors.length]}`}>{initials}</div>
-            <div className="min-w-0"><div className="text-[8px] font-bold tracking-[.8px] text-[var(--muted)]">{code}</div><h3 className="!my-1 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold">{name}</h3><div className="overflow-hidden text-ellipsis whitespace-nowrap text-[10px] text-[var(--muted)]">{department}</div></div>
-            <span className="absolute top-[10px] right-[10px] text-[13px] text-[var(--muted)]">↗</span>
+        <div className="mt-12 flex items-end justify-between border-b border-(--color-line) pb-3.25 course-sm:mt-16"><div><div className="text-eyebrow font-bold tracking-eyebrow text-(--color-muted)">COURSE DIRECTORY</div><h2 className="mb-0 mt-2 text-directory-heading tracking-directory-heading">{query ? `Results for “${query}”` : "Explore courses"}</h2></div><span className="text-detail text-(--color-muted)">{filteredCourses.length} courses</span></div>
+        <div className="mt-3.5 grid grid-cols-1 gap-2 course-sm:grid-cols-2 directory-wide:grid-cols-3">
+          {filteredCourses.map(([code, name, department, initials], index) => <a href={`#course-${code.toLowerCase().replaceAll(" ", "-")}`} className="relative flex min-h-20 min-w-0 items-center gap-3 rounded-course-card border border-(--color-line) bg-(--color-canvas) py-3.25 pl-3.25 pr-7 text-(--color-ink) transition-course-card duration-150 hover:-translate-y-0.5 hover:border-(--color-muted)" key={code}>
+            <div className={`grid size-9 shrink-0 place-items-center rounded-course-card text-xs font-bold ${colors[index % colors.length]}`}>{initials}</div>
+            <div className="min-w-0"><div className="text-course-code font-bold tracking-course-code text-(--color-muted)">{code}</div><h3 className="my-1 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold">{name}</h3><div className="overflow-hidden text-ellipsis whitespace-nowrap text-eyebrow text-(--color-muted)">{department}</div></div>
+            <span className="absolute top-2.5 right-2.5 text-control text-(--color-muted)">↗</span>
           </a>)}
-          {filteredCourses.length === 0 && <div className="col-span-full p-8 text-center text-sm text-[var(--muted)]">No courses found. Check the course code or try a broader search.</div>}
+          {filteredCourses.length === 0 && <div className="col-span-full p-8 text-center text-sm text-(--color-muted)">No courses found. Check the course code or try a broader search.</div>}
         </div>
       </section>
 
-      <div className="mt-0 min-[651px]:mt-5"><Footer /></div>
+      <div className="mt-0 directory-footer:mt-5"><Footer /></div>
     </main>
   );
 }
 
-function SearchIcon() { return <svg className="h-[18px] w-[18px] shrink-0 fill-none stroke-current stroke-[1.6]" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>; }
+function SearchIcon() { return <svg className="size-4.5 shrink-0 fill-none stroke-current" strokeWidth={1.6} viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>; }

@@ -1,4 +1,4 @@
-import pool from "../config/db";
+import pool from "../config/db.js";
 
 export interface User {
     id: number;
@@ -8,8 +8,10 @@ export interface User {
 }
 
 export interface UserWithHashedPassword extends User {
-    hashedPassword: string;
+    hashedPassword: string | null;
 }
+
+export type PublicUser = Pick<User, "id" | "username" | "created_at">;
 
 export async function createUserTable() {
     await pool.query(`
@@ -17,21 +19,30 @@ export async function createUserTable() {
         id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         email VARCHAR(255) NOT NULL UNIQUE,
         username VARCHAR(50) NOT NULL UNIQUE,
-        created_at TIMESTAMPZ NOT NULL DEFAULT NOW()
-        )`)
+        password_hash TEXT NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        -- Legacy accounts have no password hashes. Preserve their IDs and data.
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+    `)
 }
 
-export async function createUser(email: string, username: string, hashedPassword: string): Promise<number> {
-    const {rows} = await pool.query(`
-        INSERT INTO users (email, username, hashedPassword) VALUES($1, $2, $3) RETURNING id`,
-    [email, username])
+export async function createUser(email: string, username: string, hashedPassword: string): Promise<PublicUser | null> {
+    const { rows } = await pool.query<PublicUser>(`
+        INSERT INTO users (email, username, password_hash)
+        VALUES ($1, $2, $3)
+        ON CONFLICT DO NOTHING
+        RETURNING id, username, created_at
+    `, [email, username, hashedPassword]);
 
-    return rows[0].id
+    return rows[0] ?? null;
 }
 
 export async function getUserByEmail(email:string) {
     const {rows} = await pool.query<UserWithHashedPassword>(`
-        SELECT * FROM users WHERE email = $1`,
+        SELECT id, email, username, created_at, password_hash AS "hashedPassword"
+        FROM users WHERE email = $1`,
         [email]
     )
 

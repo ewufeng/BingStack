@@ -16,6 +16,8 @@ bun dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+For local signup and login, start the PostgreSQL service with `docker compose up -d db` in `../backend`, then run `npm run dev` there to start the auth API. The frontend proxies auth requests to `http://127.0.0.1:8080` by default. If you start Adminer, it is available at `http://localhost:8081`. If the API uses a different port or host, set `COURSE_STACK_AUTH_ORIGIN` in the frontend's `.env.local` and restart Next.js. Serve the frontend over HTTPS in production so the browser can store the secure session cookie.
+
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

@@ -1,12 +1,11 @@
 import express from "express";
 import { initDb } from "./models/index.js";
-
-process.loadEnvFile()
+import authRouter from "./routes/auth.route.js";
 
 const app = express()
-const PORT = process.env.PORT || 3000
+const PORT = process.env.PORT || 8080
 
-app.use(express.json())
+app.use("/auth", authRouter)
 
 await initDb()
 app.listen(PORT, () => {

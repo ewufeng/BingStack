@@ -7,22 +7,21 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
-    ports: 
+    ports:
       - "5432:5432"
     volumes:
-      - course_stack_db:/var/lib/postgresql/data
+      - course_stack_db:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
       timeout: 5s
       retries: 5
-  adminer: 
-      image: adminer
-      ports:
-        - "5433:5432"
-      depends_on:
-        - db
+  adminer:
+    image: adminer
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      - db
 
 volumes:
   course_stack_db:
-      
