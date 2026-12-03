@@ -1,14 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { readSession } from "../auth/api";
 import AccountMenu from "./AccountMenu";
 
 type NavbarProps = { activePage?: "home" | "courses" };
 
+function subscribeToTheme(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+
+function getTheme() {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
+
+function getServerTheme() {
+  return "light";
+}
+
 export default function Navbar({ activePage = "home" }: NavbarProps) {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const theme = useSyncExternalStore(subscribeToTheme, getTheme, getServerTheme);
   const [username, setUsername] = useState<string | null>(null);
 
   useEffect(() => {
@@ -22,17 +36,8 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    const saved = localStorage.getItem("course-stack-theme");
-    const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-    const activeTheme = saved === "dark" || saved === "light" ? saved : preferred;
-    setTheme(activeTheme);
-    document.documentElement.dataset.theme = activeTheme;
-  }, []);
-
   function toggleTheme() {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
+    const nextTheme = getTheme() === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = nextTheme;
     localStorage.setItem("course-stack-theme", nextTheme);
   }
@@ -46,7 +51,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
         </Link>
         <nav className="site-header__nav" aria-label="Main navigation">
           <Link href="/courses" aria-current={activePage === "courses" ? "page" : undefined}>Explore courses</Link>
-          <a href="/#how-it-works">How it works</a>
+          <Link href="/#how-it-works">How it works</Link>
         </nav>
         <div className="site-header__actions">
           <button className="theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`} title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}>

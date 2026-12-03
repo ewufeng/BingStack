@@ -27,6 +27,7 @@ If you add or update dependencies remember to:
 * Co-locate component-specific styles in the same folder as the component when
   practical.
 * Utilize Tailwind instead of creating new CSS files. Utilize the global.css file if there are components with the same css implementation. 
+* Use <Link> for internal routing navigation and <a> for external navigation
 
 ## 4. Useful Commands Recap
 

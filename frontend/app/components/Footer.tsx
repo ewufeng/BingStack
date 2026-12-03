@@ -1,6 +1,12 @@
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 
-export default function Footer() {
+export default async function Footer() {
+  "use cache";
+  cacheLife("hours");
+
+  const currentYear = new Date().getFullYear();
+
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
@@ -16,7 +22,7 @@ export default function Footer() {
           <Link href="/#how-it-works">About</Link>
           <a href="mailto:hello@coursestack.app">Get in touch</a>
         </nav>
-        <p className="site-footer__copyright">© {new Date().getFullYear()} Course Stack · Binghamton, NY</p>
+        <p className="site-footer__copyright">© {currentYear} Course Stack · Binghamton, NY</p>
       </div>
     </footer>
   );
