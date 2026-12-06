@@ -10,10 +10,14 @@ try {
 
     await createCoursesTable();
     await pool.query(
-        `INSERT INTO courses (code, name)
-         SELECT code, name FROM jsonb_to_recordset($1::jsonb) AS catalog(code text, name text)
-         ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name
-         WHERE courses.name IS DISTINCT FROM EXCLUDED.name`,
+        `INSERT INTO courses (code, name, description)
+         SELECT code, name, description
+         FROM jsonb_to_recordset($1::jsonb) AS catalog(code text, name text, description text)
+         ON CONFLICT (code) DO UPDATE SET
+             name = EXCLUDED.name,
+             description = COALESCE(EXCLUDED.description, courses.description)
+         WHERE courses.name IS DISTINCT FROM EXCLUDED.name
+            OR (EXCLUDED.description IS NOT NULL AND courses.description IS DISTINCT FROM EXCLUDED.description)`,
         [JSON.stringify(catalog)],
     );
     console.log(`Imported ${catalog.length} courses into PostgreSQL.`);

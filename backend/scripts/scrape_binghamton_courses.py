@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import time
+from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit
@@ -40,6 +41,12 @@ COURSE_LABEL = re.compile(rf"{COURSE_CODE}\s*(?:[-–—]\s*|\s+)(?P<name>.+)")
 BANNER_LABEL = re.compile(rf"(?P<name>.+?)\s+-\s+\d+\s+-\s+{COURSE_CODE}\s+-\s+\S+")
 
 
+@dataclass(frozen=True)
+class Course:
+    name: str
+    description: str | None = None
+
+
 def page_query(url):
     return dict(parse_qsl(urlsplit(url).query, keep_blank_values=True))
 
@@ -51,6 +58,8 @@ class CoursePage(HTMLParser):
         self.courses = {}
         self.fields = []
         self.page_numbers = set()
+        self.accordion_courses = {}
+        self.accordion_descriptions = {}
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
@@ -71,7 +80,7 @@ class CoursePage(HTMLParser):
                 self.page_numbers.add(int(page))
 
         if tag in {"br", "li", "p"}:
-            for field_tag, text in self.fields:
+            for field_tag, _, text in self.fields:
                 if field_tag == "article":
                     text.append("\0")
 
@@ -82,28 +91,54 @@ class CoursePage(HTMLParser):
             or (tag == "article" and "accordion-content" in classes)
             or (tag == "th" and "ddtitle" in classes)
         ):
-            self.fields.append((tag, []))
+            accordion_id = ""
+            if tag == "a" and "accordion-title" in classes:
+                accordion_id = attrs.get("aria-controls") or link.fragment
+            elif tag == "article":
+                accordion_id = attrs.get("id") or ""
+            self.fields.append((tag, accordion_id, []))
 
     def handle_data(self, data):
-        for _, text in self.fields:
+        for _, _, text in self.fields:
             text.append(data)
 
     def handle_endtag(self, tag):
         if tag in {"li", "p"}:
-            for field_tag, text in self.fields:
+            for field_tag, _, text in self.fields:
                 if field_tag == "article":
                     text.append("\0")
 
         if not self.fields or self.fields[-1][0] != tag:
             return
 
-        _, text = self.fields.pop()
+        _, accordion_id, text = self.fields.pop()
+        lines = [" ".join(line.split()) for line in "".join(text).split("\0")]
+        if tag == "article" and accordion_id:
+            self.accordion_descriptions[accordion_id] = lines
+            return
+
         pattern = BANNER_LABEL if tag == "th" else COURSE_LABEL
-        for line in "".join(text).split("\0"):
-            match = pattern.fullmatch(" ".join(line.split()))
+        self.read_listings(lines, pattern, accordion_id)
+
+    def read_listings(self, lines, pattern=COURSE_LABEL, accordion_id=""):
+        for line in lines:
+            match = pattern.fullmatch(line)
             if match:
                 code = f"{match['subject']} {match['number']}"
-                self.courses.setdefault(code, match["name"])
+                self.courses.setdefault(code, Course(match["name"]))
+                if accordion_id:
+                    self.accordion_courses[accordion_id] = code
+
+    def close(self):
+        super().close()
+        for accordion_id, lines in self.accordion_descriptions.items():
+            code = self.accordion_courses.get(accordion_id)
+            if code is None:
+                self.read_listings(lines)
+                continue
+            description = "\n".join(line for line in lines if line)
+            if description:
+                self.courses[code] = Course(self.courses[code].name, description)
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -120,7 +155,9 @@ class UniversityPages:
     def get(self, url):
         request = Request(url, headers={"User-Agent": USER_AGENT})
         with self.opener.open(request, timeout=20) as response:
-            if response.headers.get("X-Amzn-Waf-Action") == "challenge":
+            if response.headers.get("X-Amzn-Waf-Action") == "challenge" or (
+                urlsplit(url).hostname == CATALOG_HOST and response.status == 202
+            ):
                 raise ValueError("The catalog returned a browser challenge. Supply saved catalog HTML instead.")
             if response.status != 200:
                 raise ValueError(f"{url} returned HTTP {response.status}")
@@ -160,6 +197,15 @@ def read_course_page(reader, source, catalog_query=None):
     return page
 
 
+def merge_courses(courses, entries):
+    for code, entry in entries.items():
+        existing = courses.get(code)
+        if existing is None:
+            courses[code] = entry
+        elif existing.description is None and entry.description is not None:
+            courses[code] = Course(existing.name, entry.description)
+
+
 def crawl_catalog(reader, source):
     url = urlsplit(source)
     query = page_query(source)
@@ -181,8 +227,7 @@ def crawl_catalog(reader, source):
         listings.add(listing)
         visited.add(number)
         pending.update(page.page_numbers - visited)
-        for code, name in page.courses.items():
-            courses.setdefault(code, name)
+        merge_courses(courses, page.courses)
 
     if len(visited) != max(visited):
         raise ValueError("Catalog pagination skipped one or more pages.")
@@ -198,14 +243,16 @@ def collect_courses(reader, sources):
             entries = crawl_catalog(reader, source)
         else:
             entries = read_course_page(reader, source).courses
-        for code, name in entries.items():
-            courses.setdefault(code, name)
+        merge_courses(courses, entries)
     return courses
 
 
 def import_courses(courses):
     backend = Path(__file__).resolve().parents[1]
-    rows = [{"code": code, "name": name} for code, name in courses.items()]
+    rows = [
+        {"code": code, "name": course.name, "description": course.description}
+        for code, course in courses.items()
+    ]
     subprocess.run(
         ["node", "--import", "tsx", "scripts/import_courses.ts"],
         cwd=backend,
@@ -230,8 +277,10 @@ def main():
 
         with args.output.open("w", encoding="utf-8", newline="") as output:
             writer = csv.writer(output)
-            writer.writerow(["code", "name"])
-            writer.writerows(sorted(courses.items()))
+            writer.writerow(["code", "name", "description"])
+            writer.writerows(
+                (code, course.name, course.description) for code, course in sorted(courses.items())
+            )
         print(f"Exported {len(courses)} unique courses to {args.output}", flush=True)
         if args.import_db:
             import_courses(courses)
