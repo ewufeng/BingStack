@@ -28,6 +28,9 @@ If you add or update dependencies remember to:
   practical.
 * Utilize Tailwind instead of creating new CSS files. Utilize the global.css file if there are components with the same css implementation. 
 * Use <Link> for internal routing navigation and <a> for external navigation
+* Focus on modular code
+* Make sure the code is readable for a junior developer
+* Make sure all types are in lib/types.ts
 
 ## 4. Useful Commands Recap
 

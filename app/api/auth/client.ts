@@ -5,7 +5,7 @@ type AuthRequest =
   | { mode: "signup"; credentials: Credentials & { username: string } }
   | { mode: "login"; credentials: Credentials };
 
-type SessionUser = {
+export type SessionUser = {
   id: string;
   email: string | undefined;
   username: string;

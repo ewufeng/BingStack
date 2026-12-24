@@ -77,9 +77,11 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
+
+:root[data-theme="light"] { color-scheme: light; }
 
 :root[data-theme="dark"] {
   color-scheme: dark;

@@ -3,7 +3,7 @@
 import { type SubmitEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authEndpoint, submitAuth, type AuthMode } from "./api";
+import { authEndpoint, submitAuth, type AuthMode } from "../api/auth/client";
 
 type AuthFormProps = { mode: AuthMode };
 

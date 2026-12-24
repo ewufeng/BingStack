@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { signOut } from "../auth/api";
+import { signOut } from "../api/auth/client";
 
 type AccountMenuProps = { username: string; onSignedOut: () => void };
 

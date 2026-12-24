@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { readSession } from "../auth/api";
+import { readSession } from "../api/auth/client";
 import AccountMenu from "./AccountMenu";
 
 type NavbarProps = { activePage?: "home" | "courses" };
