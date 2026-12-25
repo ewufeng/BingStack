@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { createClient } from "../../../../lib/supabase/server";
-import { supabaseAdmin } from "../../../../lib/supabase/admin";
+import { createAdminClient } from "../../../../lib/supabase/admin";
 
 const WINDOW_SECONDS = 15 * 60;
 const IP_LIMIT = 50;
@@ -15,6 +15,7 @@ function fail(error: string, status: number, headers?: HeadersInit) {
 }
 
 async function consume(bucket: string, limit: number) {
+  const supabaseAdmin = createAdminClient();
   const { data, error } = await supabaseAdmin.rpc("consume_auth_rate_limit", {
     p_key: createHash("sha256").update(bucket).digest("hex"),
     p_limit: limit,
