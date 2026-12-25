@@ -1,8 +1,6 @@
-export type Course = {
-  id: number;
-  code: string | null;
-  name: string | null;
-};
+import type { Course } from "../../../lib/types";
+
+export type { Course } from "../../../lib/types";
 
 type CoursesResponse = { courses?: unknown };
 

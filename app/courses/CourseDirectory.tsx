@@ -43,7 +43,7 @@ export default function CourseDirectory({ footer }: { footer: ReactNode }) {
         <div className="mt-3.5 grid grid-cols-1 gap-2 course-sm:grid-cols-2 directory-wide:grid-cols-3">
           {filteredCourses.map((course, index) => <article className="flex min-h-20 min-w-0 items-center gap-3 rounded-course-card border border-(--color-line) bg-(--color-canvas) py-3.25 pl-3.25 pr-3.25 text-(--color-ink)" key={course.id}>
             <div className={`grid size-9 shrink-0 place-items-center rounded-course-card text-xs font-bold ${colors[index % colors.length]}`}>{courseInitials(course)}</div>
-            <div className="min-w-0">{course.code && <div className="text-course-code font-bold tracking-course-code text-(--color-muted)">{course.code}</div>}<h3 className="my-1 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold">{courseTitle(course)}</h3>{course.description && <div className="overflow-hidden text-ellipsis whitespace-nowrap text-eyebrow text-(--color-muted)">{course.description}</div>}</div>
+            <div className="min-w-0">{course.code && <div className="text-course-code font-bold tracking-course-code text-(--color-muted)">{course.code}</div>}<h3 className="my-1 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold">{courseTitle(course)}</h3></div>
           </article>)}
           {filteredCourses.length === 0 && <div className="col-span-full p-8 text-center text-sm text-(--color-muted)" role="status">{courseStatusMessage(catalog)}</div>}
         </div>

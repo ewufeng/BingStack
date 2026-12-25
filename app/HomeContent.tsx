@@ -76,7 +76,7 @@ export default function HomeContent({ footer }: { footer: ReactNode }) {
           <div className="course-grid" aria-live="polite">
             {previewCourses.map((course, index) => <Link href="/courses" className="course-card" key={course.id}>
               <span className={`course-card__icon ${courseColors[index]}`}>{courseInitials(course)}</span>
-              <span className="course-card__copy">{course.code && <span className="course-card__code">{course.code}</span>}<b>{courseTitle(course)}</b>{course.description && <span className="course-card__meta">{course.description}</span>}</span>
+              <span className="course-card__copy">{course.code && <span className="course-card__code">{course.code}</span>}<b>{courseTitle(course)}</b></span>
               <span className="course-card__arrow" aria-hidden="true">↗</span>
             </Link>)}
             {previewCourses.length === 0 && <p className="empty-state">{courseStatusMessage(catalog)}</p>}
