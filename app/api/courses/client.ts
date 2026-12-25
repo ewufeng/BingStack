@@ -2,7 +2,6 @@ export type Course = {
   id: number;
   code: string | null;
   name: string | null;
-  description: string | null;
 };
 
 type CoursesResponse = { courses?: unknown };
