@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import Navbar from "./components/Navbar";
 import { courseInitials, courseStatusMessage, courseTitle, filterCourses, useCourseCatalog } from "./courses/catalog";
 
 const courseColors = [
@@ -14,7 +13,7 @@ const courseColors = [
   "course-card__icon--yellow",
 ];
 
-export default function HomeContent({ footer }: { footer: ReactNode }) {
+export default function HomeContent() {
   const [query, setQuery] = useState("");
   const catalog = useCourseCatalog();
 
@@ -33,8 +32,6 @@ export default function HomeContent({ footer }: { footer: ReactNode }) {
 
   return (
     <main className="site-shell">
-      <Navbar />
-
       <section className="hero page-width" id="top">
         <div className="hero__copy">
           <div className="eyebrow"><span className="eyebrow__dot" /> BINGHAMTON UNIVERSITY</div>
@@ -99,7 +96,6 @@ export default function HomeContent({ footer }: { footer: ReactNode }) {
         <Link className="button button--primary" href="/auth/signup">Join BingStack <span aria-hidden="true">↗</span></Link>
         <span className="join-banner__art" aria-hidden="true">cs<span>.</span></span>
       </section>
-      {footer}
     </main>
   );
 }

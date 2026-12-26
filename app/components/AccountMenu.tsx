@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { signOut } from "../api/auth/client";
 
 type AccountMenuProps = { username: string; onSignedOut: () => void };
 
@@ -36,7 +35,11 @@ export default function AccountMenu({ username, onSignedOut }: AccountMenuProps)
     setSigningOut(true);
     setError("");
     try {
-      await signOut();
+      const response = await fetch("/api/auth/session", {
+        method: "DELETE",
+        credentials: "same-origin",
+      });
+      if (response.status !== 204) throw new Error("Unable to sign out.");
     } catch {
       setError("Couldn’t sign out. Try again.");
       setSigningOut(false);

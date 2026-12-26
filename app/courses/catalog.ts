@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchCourses, type Course } from "../api/courses/client";
+import type { Course } from "../../lib/types";
 
 type Catalog =
   | { status: "loading" }
@@ -16,7 +16,16 @@ export function useCourseCatalog() {
 
     async function loadCourses() {
       try {
-        const courses = await fetchCourses(controller.signal);
+        const response = await fetch("/api/courses", {
+          method: "GET",
+          signal: controller.signal,
+          credentials: "same-origin",
+        });
+        if (!response.ok) throw new Error("Unable to load courses.");
+
+        const body = (await response.json()) as { courses?: unknown };
+        if (!Array.isArray(body.courses)) throw new Error("Invalid course catalog.");
+        const courses = body.courses as Course[];
         if (!controller.signal.aborted) setCatalog({ status: "ready", courses });
       } catch {
         if (!controller.signal.aborted) setCatalog({ status: "error" });

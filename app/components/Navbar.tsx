@@ -2,10 +2,8 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { readSession } from "../api/auth/client";
+import { usePathname } from "next/navigation";
 import AccountMenu from "./AccountMenu";
-
-type NavbarProps = { activePage?: "home" | "courses" };
 
 function subscribeToTheme(onChange: () => void) {
   const observer = new MutationObserver(onChange);
@@ -21,18 +19,26 @@ function getServerTheme() {
   return "light";
 }
 
-export default function Navbar({ activePage = "home" }: NavbarProps) {
+export default function Navbar() {
+  const pathname = usePathname();
+  const isCoursesPage = pathname.startsWith("/courses");
   const theme = useSyncExternalStore(subscribeToTheme, getTheme, getServerTheme);
   const [username, setUsername] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    void readSession(controller.signal).then(
-      user => {
-        if (!controller.signal.aborted) setUsername(user?.username ?? null);
-      },
-      () => {},
-    );
+    void fetch("/api/auth/session", {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { "Cache-Control": "no-cache" },
+      signal: controller.signal,
+    }).then(async response => {
+      if (!response.ok) return null;
+      const { user } = await response.json();
+      return user;
+    }).then(user => {
+      if (!controller.signal.aborted) setUsername(user?.username ?? null);
+    }).catch(() => {});
     return () => controller.abort();
   }, []);
 
@@ -50,7 +56,7 @@ export default function Navbar({ activePage = "home" }: NavbarProps) {
           <span className="brand__word">BingStack</span>
         </Link>
         <nav className="site-header__nav" aria-label="Main navigation">
-          <Link href="/courses" aria-current={activePage === "courses" ? "page" : undefined}>Explore courses</Link>
+          <Link href="/courses" aria-current={isCoursesPage ? "page" : undefined}>Explore courses</Link>
           <Link href="/#how-it-works">How it works</Link>
         </nav>
         <div className="site-header__actions">

@@ -1,12 +1,6 @@
 import { NextResponse } from "next/server";
+import type { Course } from "../../../lib/types";
 import { createClient } from "../../../lib/supabase/server";
-
-export type Course = {
-  id: number;
-  code: string | null;
-  name: string | null;
-  description: string | null;
-};
 
 export async function GET() {
   const supabase = await createClient();

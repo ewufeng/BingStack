@@ -1,38 +1,104 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BingStack
 
-## Getting Started
+BingStack is a student course community for finding classes, sharing notes, and discussing coursework. This repository contains the Next.js frontend and its Supabase-backed API routes.
 
-First, run the development server:
+## Tech stack
+
+- Next.js 16 App Router
+- React 19 and TypeScript 5
+- Tailwind CSS 4
+- Supabase Auth, Postgres, and `@supabase/ssr`
+- AWS SDK for JavaScript v3 (`@aws-sdk/client-s3`) for Supabase Storage's S3-compatible API
+
+## Requirements
+
+- Node.js 20.9 or newer
+- npm
+- A Supabase project for authentication and course data
+
+## Local development
+
+1. Install dependencies:
+
+   ```bash
+   npm ci
+   ```
+
+2. Create a local environment file and fill in the values from your Supabase project:
+
+   ```bash
+   cp .env.example .env.local
+   ```
+
+3. Apply the SQL files in `supabase/migrations/` to the project. The auth routes depend on the `consume_auth_rate_limit` RPC created by the auth rate-limit migrations.
+
+4. Start the frontend:
+
+   ```bash
+   npm run dev
+   ```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+Useful project commands:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev    # development server with hot reload
+npm run lint   # ESLint
+npm run build  # production build
+npm run start  # serve a production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment variables
 
-For local signup and login, start the PostgreSQL service with `docker compose up -d db` in `../backend`, then run `npm run dev` there to start the auth API. The frontend proxies auth requests to `http://127.0.0.1:8080` by default. If you start Adminer, it is available at `http://localhost:8081`. If the API uses a different port or host, set `BINGSTACK_AUTH_ORIGIN` in the frontend's `.env.local` and restart Next.js. Serve the frontend over HTTPS in production so the browser can store the secure session cookie.
+`.env.example` lists the variables used by this project. Copy it to `.env.local` and replace the placeholders. Never commit `.env.local` or put secret keys behind a `NEXT_PUBLIC_` name.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL. This URL is public configuration. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase publishable key used by the server-side session client. It is safe to expose; protect data with Supabase RLS. |
+| `SUPABASE_SECRET_KEY` | Yes for auth routes | Server-only Supabase secret key used by the admin client and auth rate limiting. Never expose it to the browser. |
+| `SUPABASE_S3_ENDPOINT` | When using the S3 client | Supabase Storage S3 endpoint, usually `https://<project-ref>.supabase.co/storage/v1/s3`. |
+| `SUPABASE_S3_REGION` | When using the S3 client | S3 region configured for the Supabase project. |
+| `SUPABASE_S3_ACCESS_KEY_ID` | When using the S3 client | S3 access key ID from Supabase Storage settings. |
+| `SUPABASE_S3_SECRET_ACCESS_KEY` | When using the S3 client | S3 secret access key from Supabase Storage settings. Never use the Supabase publishable or secret key here. |
+| `SUPABASE_JWKS_URL` | Optional | JWT key-set URL for a companion service. The frontend does not currently read this variable. |
+| `BINGSTACK_AUTH_ORIGIN` | Optional | Origin used by the configured course rewrite; defaults to `http://127.0.0.1:8080`. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The S3 client lives in `lib/supabase/s3.ts`, is server-only, and enables path-style addressing for Supabase Storage. The client is configured for future storage operations; this frontend does not currently expose upload or download endpoints.
 
-## Learn More
+## Pages and API endpoints
 
-To learn more about Next.js, take a look at the following resources:
+### Pages
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Path | Description |
+| --- | --- |
+| `/` | Landing page and course preview |
+| `/courses` | Searchable course directory |
+| `/auth/signup` | Account registration |
+| `/auth/login` | Account login |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### API
 
-## Deploy on Vercel
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/courses` | Return the course list as `{ "courses": [...] }`. |
+| `POST` | `/api/auth/signup` | Create an account. Accepts JSON `{ "email", "password", "username" }`; responds with `201` and whether email verification is required. |
+| `POST` | `/api/auth/login` | Sign in with JSON `{ "email", "password" }`; responds with `200` on success. |
+| `GET` | `/api/auth/session` | Return the current session user, or `401` with `{ "user": null }` when signed out. |
+| `DELETE` | `/api/auth/session` | Sign out the current device; responds with `204` on success. |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Auth requests use Supabase cookie-based sessions. Account creation and login are rate limited by IP and email using the `consume_auth_rate_limit` database function.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Project layout
+
+```text
+app/                  Pages, shared UI, and API route handlers
+lib/supabase/         Supabase clients, including the server-only S3 client
+lib/types.ts          Shared application types
+supabase/migrations/  Database migrations required by the app
+```
+
+## Deployment notes
+
+Set the same environment variables in the hosting provider. Keep Supabase secret and S3 credentials server-only, and serve production over HTTPS so session cookies can be stored securely. Apply the database migrations before enabling signup and login.

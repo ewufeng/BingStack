@@ -3,7 +3,9 @@
 import { type SubmitEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { authEndpoint, submitAuth, type AuthMode } from "../api/auth/client";
+import type { AuthMode } from "../../lib/types";
+
+const unavailableMessage = "Authentication is unavailable. Try again in a moment.";
 
 type AuthFormProps = { mode: AuthMode };
 
@@ -27,22 +29,38 @@ export default function AuthForm({ mode }: AuthFormProps) {
       email: String(fields.get("email") ?? ""),
       password: String(fields.get("password") ?? ""),
     };
+    const requestCredentials = isSignup
+      ? { ...credentials, username: String(fields.get("username") ?? "") }
+      : credentials;
 
     setError("");
     setIsSubmitting(true);
 
     try {
+      const response = await fetch(`/api/auth/${mode}`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestCredentials),
+      }).catch(() => {
+        throw new Error(unavailableMessage);
+      });
+      const expectedStatus = isSignup ? 201 : 200;
+
+      if (response.status !== expectedStatus) {
+        if ([400, 401, 409, 413, 415, 429].includes(response.status)) {
+          const body = await response.json().catch(() => null);
+          if (typeof body?.error === "string") throw new Error(body.error);
+        }
+        throw new Error(unavailableMessage);
+      }
+
+      const result = await response.json() as { emailVerificationRequired?: boolean };
       if (isSignup) {
-        const username = String(fields.get("username") ?? "");
-        const result = await submitAuth({
-          mode,
-          credentials: { ...credentials, username },
-        });
         setVerificationEmailSent(result.emailVerificationRequired === true);
         form.reset();
         setAccountCreated(true);
       } else {
-        await submitAuth({ mode, credentials });
         form.reset();
         router.replace("/courses");
         return;
@@ -114,7 +132,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
           <form
             className="grid gap-4"
             method="post"
-            action={authEndpoint(mode)}
+            action={`/api/auth/${mode}`}
             onSubmit={handleSubmit}
             aria-busy={isSubmitting}
           >

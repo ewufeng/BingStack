@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import Navbar from "../components/Navbar";
+import { useEffect, useMemo, useState } from "react";
 import { courseInitials, courseStatusMessage, courseTitle, filterCourses, useCourseCatalog } from "./catalog";
 
 const colors = ["bg-(--color-directory-lavender) text-(--color-directory-on-lavender)", "bg-(--color-accent-soft) text-(--color-accent)", "bg-(--color-directory-peach) text-(--color-directory-on-peach)", "bg-(--color-directory-blue) text-(--color-directory-on-blue)", "bg-(--color-directory-rose) text-(--color-directory-on-rose)", "bg-(--color-directory-yellow) text-(--color-directory-on-yellow)"];
 
-export default function CourseDirectory({ footer }: { footer: ReactNode }) {
+export default function CourseDirectory() {
   const [query, setQuery] = useState("");
   const catalog = useCourseCatalog();
 
@@ -25,9 +24,7 @@ export default function CourseDirectory({ footer }: { footer: ReactNode }) {
   const filteredCourses = useMemo(() => filterCourses(catalog, query), [catalog, query]);
 
   return (
-    <main className="flex min-h-screen flex-col overflow-hidden bg-(--color-canvas) text-(--color-ink) transition-page-theme duration-200">
-      <Navbar activePage="courses" />
-
+    <main className="flex flex-1 flex-col overflow-hidden bg-(--color-canvas) text-(--color-ink) transition-page-theme duration-200">
       <section className="mx-auto w-full max-w-113 flex-1 px-4 py-10.5 course-sm:max-w-255 course-sm:px-5 course-sm:pt-16 course-sm:pb-20">
         <div className="mx-auto max-w-155 text-center">
           <div className="flex items-center justify-center gap-2.25 text-eyebrow font-bold tracking-eyebrow text-(--color-muted)"><span className="size-1.75 rounded-full bg-(--color-accent) shadow-course-accent" /> BINGHAMTON UNIVERSITY</div>
@@ -48,8 +45,6 @@ export default function CourseDirectory({ footer }: { footer: ReactNode }) {
           {filteredCourses.length === 0 && <div className="col-span-full p-8 text-center text-sm text-(--color-muted)" role="status">{courseStatusMessage(catalog)}</div>}
         </div>
       </section>
-
-      <div className="mt-0 directory-footer:mt-5">{footer}</div>
     </main>
   );
 }
