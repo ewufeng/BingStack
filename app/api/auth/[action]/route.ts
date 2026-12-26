@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import type { AuthRouteContext, AuthUserRecord } from "../../../../lib/types";
 import { createClient } from "../../../../lib/supabase/server";
 import { createAdminClient } from "../../../../lib/supabase/admin";
 
@@ -7,8 +8,6 @@ const WINDOW_SECONDS = 15 * 60;
 const IP_LIMIT = 50;
 const EMAIL_LIMIT = 30;
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]{2,24}$/;
-
-type Context = { params: Promise<{ action: string }> };
 
 function fail(error: string, status: number, headers?: HeadersInit) {
   return NextResponse.json({ error }, { status, headers });
@@ -31,13 +30,13 @@ async function isAllowed(request: Request, action: string, email: string) {
   return !email || consume(`${action}:email:${email}`, EMAIL_LIMIT);
 }
 
-function toUser(user: { id: string; email?: string; created_at: string; user_metadata: Record<string, unknown> }) {
+function toUser(user: AuthUserRecord) {
   const { id, email, created_at, user_metadata } = user;
   return { id, email, created_at, username: user_metadata.username ?? "" };
 }
 
 // login and signup
-export async function POST(request: Request, context: Context) {
+export async function POST(request: Request, context: AuthRouteContext) {
   const { action } = await context.params;
   if (action !== "login" && action !== "signup") return fail("Not found", 404);
 
@@ -93,7 +92,7 @@ export async function POST(request: Request, context: Context) {
 }
 
 // current session
-export async function GET(_request: Request, context: Context) {
+export async function GET(_request: Request, context: AuthRouteContext) {
   const { action } = await context.params;
   if (action !== "session") return fail("Not found", 404);
   const supabase = await createClient();
@@ -103,7 +102,7 @@ export async function GET(_request: Request, context: Context) {
 }
 
 // sign out this device
-export async function DELETE(_request: Request, context: Context) {
+export async function DELETE(_request: Request, context: AuthRouteContext) {
   const { action } = await context.params;
   if (action !== "session") return fail("Not found", 404);
   const supabase = await createClient();

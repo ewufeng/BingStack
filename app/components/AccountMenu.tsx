@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-
-type AccountMenuProps = { username: string; onSignedOut: () => void };
+import type { AccountMenuProps } from "../../lib/types";
 
 export default function AccountMenu({ username, onSignedOut }: AccountMenuProps) {
   const menuId = useId();

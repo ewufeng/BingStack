@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { courseInitials, courseStatusMessage, courseTitle, filterCourses, useCourseCatalog } from "./catalog";
+import { useMemo, useState } from "react";
+import SearchIcon from "../components/SearchIcon";
+import { courseInitials, courseStatusMessage, courseTitle, filterCourses, useCourseCatalog, useCourseSearchShortcut } from "./catalog";
 
 const colors = ["bg-(--color-directory-lavender) text-(--color-directory-on-lavender)", "bg-(--color-accent-soft) text-(--color-accent)", "bg-(--color-directory-peach) text-(--color-directory-on-peach)", "bg-(--color-directory-blue) text-(--color-directory-on-blue)", "bg-(--color-directory-rose) text-(--color-directory-on-rose)", "bg-(--color-directory-yellow) text-(--color-directory-on-yellow)"];
 const COURSES_PER_PAGE = 15;
@@ -11,18 +12,7 @@ export default function CourseDirectory() {
   const [page, setPage] = useState(1);
   const [pageInput, setPageInput] = useState("1");
   const catalog = useCourseCatalog();
-
-  useEffect(() => {
-    function focusCourseSearch(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        document.querySelector<HTMLInputElement>("[data-course-search]")?.focus();
-      }
-    }
-
-    window.addEventListener("keydown", focusCourseSearch);
-    return () => window.removeEventListener("keydown", focusCourseSearch);
-  }, []);
+  useCourseSearchShortcut();
 
   const filteredCourses = useMemo(() => filterCourses(catalog, query), [catalog, query]);
   const pageCount = Math.ceil(filteredCourses.length / COURSES_PER_PAGE);
@@ -59,7 +49,7 @@ export default function CourseDirectory() {
           <h1 className="mb-2.5 mt-4.5 text-directory-title leading-directory-title tracking-directory-title course-sm:text-directory-title-wide course-sm:tracking-directory-title-wide">Find your course.</h1>
           <p className="mb-0 text-xs leading-copy text-(--color-muted) course-sm:text-sm">Find your people, share what you know, and get through the semester together.</p>
           <label className="mx-auto mt-7 flex h-12.5 w-full max-w-152.5 items-center gap-3 rounded-lg border border-(--color-control-line) bg-(--color-surface) px-3 text-left text-(--color-muted) shadow-course-search focus-within:border-(--color-accent) focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-(--color-accent) course-sm:h-14 course-sm:px-4">
-            <SearchIcon /><input className="min-w-0 flex-1 border-0 bg-transparent text-xs text-(--color-ink) outline-none placeholder:text-(--color-muted) course-sm:text-sm" data-course-search autoFocus value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Search by course name or subject code…" aria-label="Search courses" /><kbd className="whitespace-nowrap rounded border border-(--color-line) px-1.5 py-1 text-caption text-(--color-muted) max-course-sm:hidden">⌘ K</kbd>
+            <SearchIcon className="size-4.5 shrink-0 fill-none stroke-current" /><input className="min-w-0 flex-1 border-0 bg-transparent text-xs text-(--color-ink) outline-none placeholder:text-(--color-muted) course-sm:text-sm" data-course-search autoFocus value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Search by course name or subject code…" aria-label="Search courses" /><kbd className="whitespace-nowrap rounded border border-(--color-line) px-1.5 py-1 text-caption text-(--color-muted) max-course-sm:hidden">⌘ K</kbd>
           </label>
           <div className="mt-2.5 text-detail text-(--color-muted)">Try <button className="cursor-pointer border-0 bg-transparent px-0.5 text-(--color-body) underline" onClick={() => updateQuery("CS")}>CS</button>, <button className="cursor-pointer border-0 bg-transparent px-0.5 text-(--color-body) underline" onClick={() => updateQuery("MATH")}>MATH</button>, or <button className="cursor-pointer border-0 bg-transparent px-0.5 text-(--color-body) underline" onClick={() => updateQuery("BIOL")}>BIOL</button></div>
         </div>
@@ -88,5 +78,3 @@ export default function CourseDirectory() {
     </main>
   );
 }
-
-function SearchIcon() { return <svg className="size-4.5 shrink-0 fill-none stroke-current" strokeWidth={1.6} viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>; }

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { courseInitials, courseStatusMessage, courseTitle, filterCourses, useCourseCatalog } from "./courses/catalog";
+import SearchIcon from "./components/SearchIcon";
+import { courseInitials, courseStatusMessage, courseTitle, filterCourses, useCourseCatalog, useCourseSearchShortcut } from "./courses/catalog";
 
 const courseColors = [
   "course-card__icon--lavender",
@@ -16,17 +17,7 @@ const courseColors = [
 export default function HomeContent() {
   const [query, setQuery] = useState("");
   const catalog = useCourseCatalog();
-
-  useEffect(() => {
-    function focusCourseSearch(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        document.querySelector<HTMLInputElement>("[data-course-search]")?.focus();
-      }
-    }
-    window.addEventListener("keydown", focusCourseSearch);
-    return () => window.removeEventListener("keydown", focusCourseSearch);
-  }, []);
+  useCourseSearchShortcut();
 
   const previewCourses = useMemo(() => filterCourses(catalog, query).slice(0, courseColors.length), [catalog, query]);
 
@@ -99,5 +90,3 @@ export default function HomeContent() {
     </main>
   );
 }
-
-function SearchIcon() { return <svg className="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 4 4"/></svg>; }

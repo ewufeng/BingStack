@@ -3,11 +3,9 @@
 import { type SubmitEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { AuthMode } from "../../lib/types";
+import type { AuthFormProps, AuthSubmissionResponse } from "../../lib/types";
 
 const unavailableMessage = "Authentication is unavailable. Try again in a moment.";
-
-type AuthFormProps = { mode: AuthMode };
 
 export default function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
@@ -55,7 +53,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
         throw new Error(unavailableMessage);
       }
 
-      const result = await response.json() as { emailVerificationRequired?: boolean };
+      const result = await response.json() as AuthSubmissionResponse;
       if (isSignup) {
         setVerificationEmailSent(result.emailVerificationRequired === true);
         form.reset();
