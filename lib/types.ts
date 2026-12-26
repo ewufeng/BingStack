@@ -32,6 +32,66 @@ export type Course = {
   name: string | null;
 };
 
+export type PostAttachment = {
+  name?: string;
+  url?: string;
+  type?: string;
+  mime_type?: string;
+  publicUrl?: string;
+  path?: string;
+  bucket?: string;
+};
+
+export type PostAttachmentMimeType =
+  | "image/jpeg"
+  | "image/png"
+  | "image/gif"
+  | "image/webp"
+  | "application/pdf";
+
+export type ValidatedPostAttachment = {
+  file: File;
+  bytes: Uint8Array;
+  contentType: PostAttachmentMimeType;
+  extension: string;
+  name: string;
+};
+
+export type CoursePost = {
+  id: string;
+  course_id: number;
+  user_id: string;
+  title: string;
+  content: string;
+  attachment: PostAttachment[] | null;
+  created_at: string;
+};
+
+export type ThreadPost = CoursePost & {
+  username: string;
+  attachments: PostAttachment[];
+};
+
+export type CourseThreadData = {
+  posts: ThreadPost[];
+};
+
+export type CoursePageProps = {
+  params: Promise<{ id: string }>;
+};
+
+export type PostComposerProps = {
+  courseId: number;
+};
+
+export type CoursePostsRouteContext = {
+  params: Promise<{ id: string }>;
+};
+
+export type CreatedPostResponse = {
+  post: CoursePost;
+};
+
 export type CourseCatalog =
   | { status: "loading" }
   | { status: "error" }

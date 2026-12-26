@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import SearchIcon from "../components/SearchIcon";
 import { courseInitials, courseStatusMessage, courseTitle, filterCourses, useCourseCatalog, useCourseSearchShortcut } from "./catalog";
 
@@ -56,10 +57,11 @@ export default function CourseDirectory() {
 
         <div className="mt-12 flex items-end justify-between border-b border-(--color-line) pb-3.25 course-sm:mt-16"><div><div className="text-eyebrow font-bold tracking-eyebrow text-(--color-muted)">COURSE DIRECTORY</div><h2 className="mb-0 mt-2 text-directory-heading tracking-directory-heading">{query ? `Results for “${query}”` : "Explore courses"}</h2></div>{catalog.status === "ready" && <span className="text-detail text-(--color-muted)">{filteredCourses.length} {filteredCourses.length === 1 ? "course" : "courses"}</span>}</div>
         <div className="mt-3.5 grid grid-cols-1 gap-2 course-sm:grid-cols-2 directory-wide:grid-cols-3">
-          {visibleCourses.map((course, index) => <article className="flex min-h-20 min-w-0 items-center gap-3 rounded-course-card border border-(--color-line) bg-(--color-canvas) py-3.25 pl-3.25 pr-3.25 text-(--color-ink)" key={course.id}>
+          {visibleCourses.map((course, index) => <Link href={`/courses/${course.id}`} className="flex min-h-20 min-w-0 items-center gap-3 rounded-course-card border border-(--color-line) bg-(--color-canvas) py-3.25 pl-3.25 pr-3.25 text-(--color-ink) no-underline transition-course-card hover:-translate-y-0.5 hover:border-(--color-accent) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-accent)" key={course.id}>
             <div className={`grid size-9 shrink-0 place-items-center rounded-course-card text-xs font-bold ${colors[index % colors.length]}`}>{courseInitials(course)}</div>
             <div className="min-w-0">{course.code && <div className="text-course-code font-bold tracking-course-code text-(--color-muted)">{course.code}</div>}<h3 className="my-1 overflow-hidden text-ellipsis whitespace-nowrap text-xs font-semibold">{courseTitle(course)}</h3></div>
-          </article>)}
+            <span className="ml-auto text-(--color-muted)" aria-hidden="true">↗</span>
+          </Link>)}
           {filteredCourses.length === 0 && <div className="col-span-full p-8 text-center text-sm text-(--color-muted)" role="status">{courseStatusMessage(catalog)}</div>}
         </div>
         {pageCount > 1 && <nav className="mt-5 flex items-center justify-between gap-4" aria-label="Course pages">

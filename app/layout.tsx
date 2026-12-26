@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
 import Footer from "./components/Footer";
@@ -38,7 +39,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               '(function(){try{var t=localStorage.getItem("bingstack-theme");if(t!=="dark"&&t!=="light")t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}})()',
           }}
         />
-        <Navbar />
+        <Suspense fallback={<div className="site-header" aria-hidden="true" />}>
+          <Navbar />
+        </Suspense>
         {children}
         <Footer />
       </body>
