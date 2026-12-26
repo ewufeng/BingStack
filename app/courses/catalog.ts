@@ -45,8 +45,8 @@ export function filterCourses(catalog: Catalog, query: string) {
   const search = query.trim().toLowerCase();
   if (!search) return catalog.courses;
 
-  return catalog.courses.filter(({ code, name, description }) =>
-    [code, name, description].some((value) => value?.toLowerCase().includes(search))
+  return catalog.courses.filter(({ code, name }) =>
+    [code, name].some((value) => value?.toLowerCase().includes(search))
   );
 }
 
