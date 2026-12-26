@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Script from "next/script";
 import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import "./globals.css";
@@ -17,6 +18,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "BingStack — Your classes, all in one place",
   description: "The Binghamton student forum for sharing notes, asking questions, and learning together.",
+  other: { "color-scheme": "light dark" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -27,16 +29,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <head>
-        <meta name="color-scheme" content="light dark" />
-        <script
+      <body className="min-h-full flex flex-col" suppressHydrationWarning>
+        <Script
+          id="theme-initialization"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html:
               '(function(){try{var t=localStorage.getItem("bingstack-theme");if(t!=="dark"&&t!=="light")t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}})()',
           }}
         />
-      </head>
-      <body className="min-h-full flex flex-col">
         <Navbar />
         {children}
         <Footer />
