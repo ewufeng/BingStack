@@ -62,7 +62,7 @@ export default function HomeContent() {
             <label className="course-search"><SearchIcon /><input data-course-search value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search courses" aria-label="Search courses" /><kbd>⌘ K</kbd></label>
           </div>
           <div className="course-grid" aria-live="polite">
-            {previewCourses.map((course, index) => <Link href="/courses" className="course-card" key={course.id}>
+            {previewCourses.map((course, index) => <Link href={`/courses/${course.id}`} className="course-card" key={course.id}>
               <span className={`course-card__icon ${courseColors[index]}`}>{courseInitials(course)}</span>
               <span className="course-card__copy">{course.code && <span className="course-card__code">{course.code}</span>}<b>{courseTitle(course)}</b></span>
               <span className="course-card__arrow" aria-hidden="true">↗</span>
