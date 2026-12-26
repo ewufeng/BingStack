@@ -1,0 +1,35 @@
+name: Auto PR and merge
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['feat/**']
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  pr-and-merge:
+    # after ci is successful  
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+      COMMIT_MSG: ${{ github.event.workflow_run.head_commit.message }}
+    steps:
+      - name: Create PR if none is open
+        run: |
+          existing=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number')
+          if [ -z "$existing" ]; then
+            gh pr create --head "$BRANCH" --base main \
+              --title "${COMMIT_MSG%%$'\n'*}" \
+              --body "Opened automatically after CI passed."
+          fi
+
+      - name: Merge the tested commit
+        run: gh pr merge "$BRANCH" --merge --match-head-commit "$TESTED_SHA"

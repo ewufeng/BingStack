@@ -1,13 +1,27 @@
+
 name: CI
+ 
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
+ 
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+ 
+      # testing on feat branches
+      - name: Merge main locally
+        if: startsWith(github.ref, 'refs/heads/feat/')
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git merge --no-edit origin/main
+ 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
