@@ -1,6 +1,6 @@
 # BingStack
 
-BingStack is a student course community for finding classes, sharing notes, and discussing coursework. This repository contains the Next.js frontend and its Supabase-backed API routes.
+BingStack is a student course community for finding classes, sharing notes, and discussing coursework.
 
 ## Tech stack
 
