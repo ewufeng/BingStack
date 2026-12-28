@@ -75,6 +75,20 @@ export type ThreadPost = CoursePost & {
   isOwner: boolean;
 };
 
+export type ThreadComment = {
+  id: string;
+  post_id: string;
+  user_id: string;
+  parent_comment_id: string | null;
+  content: string;
+  created_at: string;
+  edited_at: string | null;
+  deleted_at: string | null;
+  username: string;
+};
+
+export type CreatedCommentResponse = { comment: ThreadComment };
+
 export type CourseThreadData = {
   posts: ThreadPost[];
 };
