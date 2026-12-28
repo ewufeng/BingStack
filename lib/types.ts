@@ -65,11 +65,14 @@ export type CoursePost = {
   content: string;
   attachment: PostAttachment[] | null;
   created_at: string;
+  deleted_at: string | null;
+  edited_at: string | null;
 };
 
 export type ThreadPost = CoursePost & {
   username: string;
   attachments: PostAttachment[];
+  isOwner: boolean;
 };
 
 export type CourseThreadData = {
@@ -86,6 +89,10 @@ export type PostComposerProps = {
 
 export type CoursePostsRouteContext = {
   params: Promise<{ id: string }>;
+};
+
+export type CoursePostRouteContext = {
+  params: Promise<{ id: string; postId: string }>;
 };
 
 export type CreatedPostResponse = {

@@ -1,11 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { createAdminClient } from "../../../lib/supabase/admin";
 import { createClient } from "../../../lib/supabase/server";
-import RelativeTime from "../RelativeTime";
+import ThreadCard from "../ThreadCard";
 import type { Course, CoursePageProps, CoursePost, CourseThreadData, PostAttachment } from "../../../lib/types";
 
 async function getCourse(id: string): Promise<Course | null> {
@@ -28,9 +27,10 @@ async function getCourse(id: string): Promise<Course | null> {
 
 async function getCourseThreads(courseId: number): Promise<CourseThreadData> {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from("post")
-    .select("id, course_id, user_id, title, content, attachment, created_at")
+    .select("id, course_id, user_id, title, content, attachment, created_at, deleted_at, edited_at")
     .eq("course_id", courseId)
     .order("created_at", { ascending: false })
     .limit(50);
@@ -63,8 +63,9 @@ async function getCourseThreads(courseId: number): Promise<CourseThreadData> {
   return {
     posts: posts.map((post) => ({
       ...post,
-      username: usernames.get(post.user_id) ?? "Student",
-      attachments: normalizeAttachments(post.attachment),
+      username: post.deleted_at ? "[deleted]" : usernames.get(post.user_id) ?? "Student",
+      attachments: post.deleted_at ? [] : normalizeAttachments(post.attachment),
+      isOwner: Boolean(user && !user.is_anonymous && user.id === post.user_id && !post.deleted_at),
     })),
   };
 }
@@ -99,12 +100,6 @@ function attachmentName(value: string) {
   } catch {
     return lastSegment || "Attachment";
   }
-}
-
-function isImageAttachment(attachment: PostAttachment) {
-  const type = attachment.type?.toLowerCase();
-  const value = `${attachment.name ?? ""} ${attachment.url ?? ""}`.toLowerCase();
-  return type?.startsWith("image/") || /\.(avif|gif|jpe?g|png|webp)(?:[?#\s]|$)/i.test(value);
 }
 
 export default function CoursePage({ params }: CoursePageProps) {
@@ -159,26 +154,7 @@ async function CourseDetails({ params }: CoursePageProps) {
             </div>
           ) : (
             <div className="space-y-2.5">
-              {threadData.posts.map((post) => <article key={post.id} className="min-w-0 rounded-xl border border-(--color-line) bg-(--color-surface) p-4 transition-colors hover:border-(--color-control-line) course-sm:p-5">
-                <h3 className="m-0 break-words text-base font-semibold leading-snug tracking-tight text-(--color-ink) [overflow-wrap:anywhere] course-sm:text-lg">{post.title}</h3>
-                <div className="mt-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-detail text-(--color-muted)">
-                  <span className="max-w-full truncate font-semibold text-(--color-body)">{post.username}</span>
-                  <span aria-hidden="true">·</span>
-                  <RelativeTime createdAt={post.created_at} />
-                </div>
-                {post.content.trim() && <p className="mt-3 mb-0 line-clamp-3 break-words text-sm leading-copy text-(--color-body) [overflow-wrap:anywhere]">{post.content}</p>}
-                {post.attachments.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
-                  {post.attachments.map((attachment, index) => isImageAttachment(attachment) && attachment.url ? (
-                    <a key={`${post.id}-attachment-${index}`} href={attachment.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-(--color-line)" aria-label={`Open image attachment: ${attachment.name}`}>
-                      <Image src={attachment.url} alt={attachment.name ?? "Post attachment"} width={320} height={192} unoptimized className="max-h-48 max-w-full object-cover course-sm:max-w-72" />
-                    </a>
-                  ) : (
-                    <a key={`${post.id}-attachment-${index}`} href={attachment.url} target={attachment.url ? "_blank" : undefined} rel={attachment.url ? "noreferrer" : undefined} className="inline-flex max-w-full items-center gap-2 rounded-lg border border-(--color-line) bg-(--color-canvas) px-3 py-2 text-xs font-medium text-(--color-body) no-underline hover:border-(--color-control-line)">
-                      <span aria-hidden="true">↗</span><span className="max-w-64 truncate">{attachment.name || "Attachment"}</span>
-                    </a>
-                  ))}
-                </div>}
-              </article>)}
+              {threadData.posts.map((post) => <ThreadCard key={post.id} post={post} />)}
             </div>
           )}
         </section>
