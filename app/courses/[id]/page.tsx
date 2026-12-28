@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { createAdminClient } from "../../../lib/supabase/admin";
 import { createClient } from "../../../lib/supabase/server";
 import ThreadCard from "../ThreadCard";
 import type { Course, CoursePageProps, CoursePost, CourseThreadData, PostAttachment } from "../../../lib/types";
@@ -45,19 +44,13 @@ async function getCourseThreads(courseId: number): Promise<CourseThreadData> {
   const usernames = new Map<string, string>();
 
   if (authorIds.length > 0) {
-    try {
-      const admin = createAdminClient();
-      const authors = await Promise.all(authorIds.map(async (userId) => {
-        const { data: result, error: authorError } = await admin.auth.admin.getUserById(userId);
-        if (authorError || !result.user) return [userId, "Student"] as const;
-        const metadata = result.user.user_metadata;
-        const username = metadata.username ?? metadata.display_name;
-        return [userId, typeof username === "string" && username.trim() ? username.trim() : "Student"] as const;
-      }));
-      authors.forEach(([userId, username]) => usernames.set(userId, username));
-    } catch {
-      authorIds.forEach((userId) => usernames.set(userId, "Student"));
-    }
+    const { data: profiles, error: profileError } = await supabase
+      .from("profiles")
+      .select("id, username")
+      .in("id", authorIds);
+    if (profileError) console.error("Failed to fetch post authors:", profileError.message, profileError.code);
+    (profiles ?? []).forEach((profile) => usernames.set(profile.id, profile.username));
+    authorIds.forEach((userId) => { if (!usernames.has(userId)) usernames.set(userId, "Student"); });
   }
 
   return {

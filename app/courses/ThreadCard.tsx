@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import RelativeTime from "./RelativeTime";
 import { POST_ATTACHMENT_ACCEPT, POST_CREATION_LIMITS } from "../../lib/post-attachments";
@@ -8,9 +9,11 @@ import type { PostAttachment, ThreadPost } from "../../lib/types";
 
 type ThreadCardProps = {
   post: ThreadPost;
+  detail?: boolean;
 };
 
-export default function ThreadCard({ post }: ThreadCardProps) {
+export default function ThreadCard({ post, detail = false }: ThreadCardProps) {
+  const router = useRouter();
   const menuRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [deleted, setDeleted] = useState(Boolean(post.deleted_at));
@@ -115,8 +118,23 @@ export default function ThreadCard({ post }: ThreadCardProps) {
   }
 
   return (
-    <article className="relative min-w-0 rounded-xl border border-(--color-line) bg-(--color-surface) p-4 transition-colors hover:border-(--color-control-line) course-sm:p-5">
-      {post.isOwner && !deleted && <div ref={menuRef} className="absolute right-3 top-3 z-10 course-sm:right-4 course-sm:top-4">
+    <article
+      className={`relative min-w-0 rounded-xl border border-(--color-line) bg-(--color-surface) p-4 transition-colors hover:border-(--color-control-line) course-sm:p-5 ${detail ? "" : "cursor-pointer"}`}
+      role={detail ? undefined : "link"}
+      tabIndex={detail ? undefined : 0}
+      aria-label={detail ? undefined : `Open thread: ${post.title}`}
+      onClick={(event) => {
+        if (detail || (event.target as HTMLElement).closest("a, button, input, textarea, select, form")) return;
+        router.push(`/courses/${post.course_id}/threads/${post.id}`);
+      }}
+      onKeyDown={(event) => {
+        if (!detail && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          router.push(`/courses/${post.course_id}/threads/${post.id}`);
+        }
+      }}
+    >
+      {detail && post.isOwner && !deleted && <div ref={menuRef} className="absolute right-3 top-3 z-10 course-sm:right-4 course-sm:top-4">
         <button
           type="button"
           aria-label="Thread options"
@@ -207,7 +225,7 @@ export default function ThreadCard({ post }: ThreadCardProps) {
           {deleted ? (
             <p className="mt-3 mb-0 text-sm italic leading-copy text-(--color-muted)">[deleted]</p>
           ) : content.trim() ? (
-            <p className="mt-3 mb-0 line-clamp-3 break-words text-sm leading-copy text-(--color-body) [overflow-wrap:anywhere]">{content}</p>
+            <p className={`mt-3 mb-0 break-words text-sm leading-copy text-(--color-body) [overflow-wrap:anywhere] ${detail ? "whitespace-pre-wrap" : "line-clamp-3"}`}>{content}</p>
           ) : null}
           {!deleted && attachments.length > 0 && <div className="mt-3 flex flex-wrap gap-2">
             {attachments.map((attachment, index) => isImageAttachment(attachment) && attachment.url ? (

@@ -8,6 +8,7 @@ import {
   POST_CREATION_LIMITS,
 } from "../../../../../lib/post-attachments";
 import { createClient } from "../../../../../lib/supabase/server";
+import { createAdminClient } from "../../../../../lib/supabase/admin";
 
 function fail(error: string, status: number) {
   return NextResponse.json({ error }, { status });
@@ -151,7 +152,7 @@ async function createPost(request: Request, context: CoursePostsRouteContext) {
   }
 
   try {
-    const { data: post, error: postError } = await supabase
+    const { data: post, error: postError } = await createAdminClient()
       .from("post")
       .insert({
         course_id: courseId,

@@ -5,6 +5,7 @@ import type { CoursePostRouteContext, PostAttachment, ValidatedPostAttachment } 
 import { validatePostAttachments } from "../../../../../../lib/post-attachment-validation";
 import { POST_ATTACHMENT_BUCKET, POST_CREATION_LIMITS } from "../../../../../../lib/post-attachments";
 import { createClient } from "../../../../../../lib/supabase/server";
+import { createAdminClient } from "../../../../../../lib/supabase/admin";
 
 function fail(error: string, status: number) {
   return NextResponse.json({ error }, { status });
@@ -173,7 +174,7 @@ export async function PATCH(request: Request, context: CoursePostRouteContext) {
       return fail("Unable to upload attachments. Try again.", 503);
     }
 
-    const { data: updatedPost, error: updateError } = await supabase
+    const { data: updatedPost, error: updateError } = await createAdminClient()
       .from("post")
       .update({
         title,
@@ -200,7 +201,11 @@ export async function PATCH(request: Request, context: CoursePostRouteContext) {
 
     const removedPaths = currentAttachments
       .filter((_, index) => removeIndexes.includes(index))
-      .flatMap((attachment) => typeof attachment.path === "string" ? [attachment.path] : []);
+      .flatMap((attachment) => {
+        const ownsPath = typeof attachment.path === "string" && attachment.path.startsWith(`${user.id}/`);
+        const isExpectedBucket = attachment.bucket === POST_ATTACHMENT_BUCKET;
+        return ownsPath && isExpectedBucket ? [attachment.path as string] : [];
+      });
     if (removedPaths.length > 0) {
       try {
         const { s3Client } = await import("../../../../../../lib/supabase/s3");
@@ -238,7 +243,7 @@ export async function DELETE(_request: Request, context: CoursePostRouteContext)
 
     const { data: post, error: postError } = await supabase
       .from("post")
-      .select("id, user_id, deleted_at")
+      .select("id, user_id, attachment, deleted_at")
       .eq("id", postId)
       .eq("course_id", Number(id))
       .maybeSingle();
@@ -251,7 +256,7 @@ export async function DELETE(_request: Request, context: CoursePostRouteContext)
     if (post.user_id !== user.id) return fail("You can only delete your own threads.", 403);
     if (post.deleted_at) return fail("This thread has already been deleted.", 409);
 
-    const { data: updatedPost, error: updateError } = await supabase
+    const { data: updatedPost, error: updateError } = await createAdminClient()
       .from("post")
       .update({ title: "[deleted]", content: "[deleted]", attachment: null, deleted_at: new Date().toISOString() })
       .eq("id", postId)
@@ -266,6 +271,23 @@ export async function DELETE(_request: Request, context: CoursePostRouteContext)
       return fail("Unable to delete the thread right now.", 503);
     }
     if (!updatedPost) return fail("This thread has already been deleted.", 409);
+
+    const attachments = Array.isArray(post.attachment)
+      ? post.attachment.filter((item: unknown): item is PostAttachment => Boolean(item) && typeof item === "object")
+      : post.attachment && typeof post.attachment === "object" ? [post.attachment as PostAttachment] : [];
+    const ownedPaths = attachments.flatMap((attachment) =>
+      typeof attachment.path === "string" && attachment.path.startsWith(`${user.id}/`) && attachment.bucket === POST_ATTACHMENT_BUCKET
+        ? [attachment.path]
+        : [],
+    );
+    if (ownedPaths.length > 0) {
+      try {
+        const { s3Client } = await import("../../../../../../lib/supabase/s3");
+        await Promise.all(ownedPaths.map((path) => s3Client.send(new DeleteObjectCommand({ Bucket: POST_ATTACHMENT_BUCKET, Key: path }))));
+      } catch (error) {
+        console.error("Failed to clean up deleted thread attachments:", error);
+      }
+    }
 
     return NextResponse.json({ post: updatedPost });
   } catch (error) {

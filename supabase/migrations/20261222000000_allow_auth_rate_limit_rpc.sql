@@ -48,3 +48,5 @@ revoke all on function public.consume_auth_rate_limit(text, integer, integer)
   from public, anon, authenticated;
 grant execute on function public.consume_auth_rate_limit(text, integer, integer)
   to anon, authenticated, service_role;
+revoke execute on function public.consume_auth_rate_limit(text, integer, integer)
+  from anon, authenticated;
