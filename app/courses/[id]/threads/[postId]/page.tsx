@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "../../../../../lib/supabase/server";
+import { createAdminClient } from "../../../../../lib/supabase/admin";
 import ThreadCard from "../../../ThreadCard";
-import type { Course, CoursePost, CoursePostRouteContext, PostAttachment, ThreadPost } from "../../../../../lib/types";
+import CommentSection from "../../../CommentSection";
+import type { Course, CoursePost, CoursePostRouteContext, PostAttachment, ThreadComment, ThreadPost } from "../../../../../lib/types";
 
 export default function ThreadPage({ params }: CoursePostRouteContext) {
   return <Suspense fallback={<ThreadLoading />}><ThreadDetails params={params} /></Suspense>;
@@ -41,6 +43,24 @@ async function ThreadDetails({ params }: CoursePostRouteContext) {
     attachments: currentPost.deleted_at ? [] : normalizeAttachments(currentPost.attachment),
     isOwner: Boolean(user && !user.is_anonymous && user.id === currentPost.user_id && !currentPost.deleted_at),
   };
+  const admin = createAdminClient();
+  const { data: commentRows, error: commentsError } = await admin.from("comment")
+    .select("id, post_id, user_id, parent_comment_id, content, created_at, edited_at, deleted_at")
+    .eq("post_id", postId).order("created_at", { ascending: true });
+  if (commentsError) {
+    console.error("Failed to load thread comments:", commentsError.code);
+    throw new Error("Unable to load comments for this thread.");
+  }
+  const comments = (commentRows ?? []) as Omit<ThreadComment, "username">[];
+  const authorIds = [...new Set(comments.map((comment) => comment.user_id))];
+  const { data: profiles } = authorIds.length > 0
+    ? await admin.from("profiles").select("id, username").in("id", authorIds)
+    : { data: [] };
+  const usernames = new Map((profiles ?? []).map((profile) => [profile.id, profile.username]));
+  const threadComments: ThreadComment[] = comments.map((comment) => ({
+    ...comment,
+    username: usernames.get(comment.user_id) ?? "Student",
+  }));
 
   return (
     <main className="flex flex-1 flex-col bg-(--color-canvas) text-(--color-ink)">
@@ -50,10 +70,7 @@ async function ThreadDetails({ params }: CoursePostRouteContext) {
         </Link>
         <div className="mb-3 mt-8 text-eyebrow font-bold tracking-eyebrow text-(--color-muted) course-sm:mt-10">{currentCourse.code || "COURSE COMMUNITY"}</div>
         <ThreadCard post={thread} detail />
-        <section className="mt-8 rounded-xl border border-dashed border-(--color-line) bg-(--color-surface) px-5 py-8" aria-label="Comments">
-          <h2 className="m-0 text-base font-semibold">Comments</h2>
-          <p className="mb-0 mt-2 text-sm text-(--color-muted)">Comments will be available soon.</p>
-        </section>
+        <CommentSection courseId={currentCourse.id} postId={currentPost.id} initialComments={threadComments} canComment={Boolean(user && !user.is_anonymous)} currentUserId={user && !user.is_anonymous ? user.id : null} />
       </section>
     </main>
   );
