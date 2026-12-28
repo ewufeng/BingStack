@@ -1,5 +1,4 @@
-import assert from "node:assert/strict";
-import test from "node:test";
+import { describe, expect, it } from "vitest";
 import {
   applyCommentDeletion,
   applyCommentEdit,
@@ -26,42 +25,44 @@ function comment(overrides = {}) {
   };
 }
 
-test("editing a comment stores its new content and edited indicator timestamp", () => {
-  const editedAt = "2026-01-02T00:00:00.000Z";
-  const edited = applyCommentEdit(comment(), "Updated comment", editedAt);
+describe("comment model integration", () => {
+  it("editing a comment stores its new content and edited indicator timestamp", () => {
+    const editedAt = "2026-01-02T00:00:00.000Z";
+    const edited = applyCommentEdit(comment(), "Updated comment", editedAt);
 
-  assert.equal(edited.content, "Updated comment");
-  assert.equal(edited.edited_at, editedAt);
-  assert.ok(edited.edited_at, "the UI uses edited_at to show the edited indicator");
-});
-
-test("a comment with no children is removed", () => {
-  const parent = comment();
-  assert.equal(commentDeletionMode(false), "remove");
-  assert.deepEqual(removeComment([parent], parent.id), []);
-});
-
-test("a comment with children is kept as a deleted placeholder with replies intact", () => {
-  const parent = comment();
-  const child = comment({
-    id: "33333333-3333-4333-8333-333333333333",
-    parent_comment_id: parent.id,
-    content: "A reply",
+    expect(edited.content).toBe("Updated comment");
+    expect(edited.edited_at).toBe(editedAt);
+    expect(edited.edited_at).toBeTruthy();
   });
-  const deletedAt = "2026-01-02T00:00:00.000Z";
-  const deletedParent = applyCommentDeletion(parent, deletedAt);
-  const tree = buildCommentTree([deletedParent, child]);
 
-  assert.equal(commentDeletionMode(true), "preserve-thread");
-  assert.equal(tree[0].content, "This comment was deleted by the user.");
-  assert.equal(tree[0].deleted_at, deletedAt);
-  assert.equal(tree[0].replies[0].id, child.id);
-});
+  it("a comment with no children is removed", () => {
+    const parent = comment();
+    expect(commentDeletionMode(false)).toBe("remove");
+    expect(removeComment([parent], parent.id)).toEqual([]);
+  });
 
-test("only the comment author can manage a non-deleted comment", () => {
-  const ownComment = comment();
-  assert.equal(canManageComment(ownComment, "author-1"), true);
-  assert.equal(canManageComment(ownComment, "another-user"), false);
-  assert.equal(canManageComment(ownComment, null), false);
-  assert.equal(canManageComment({ ...ownComment, deleted_at: "2026-01-02T00:00:00.000Z" }, "author-1"), false);
+  it("a comment with children is kept as a deleted placeholder with replies intact", () => {
+    const parent = comment();
+    const child = comment({
+      id: "33333333-3333-4333-8333-333333333333",
+      parent_comment_id: parent.id,
+      content: "A reply",
+    });
+    const deletedAt = "2026-01-02T00:00:00.000Z";
+    const deletedParent = applyCommentDeletion(parent, deletedAt);
+    const tree = buildCommentTree([deletedParent, child]);
+
+    expect(commentDeletionMode(true)).toBe("preserve-thread");
+    expect(tree[0].content).toBe("This comment was deleted by the user.");
+    expect(tree[0].deleted_at).toBe(deletedAt);
+    expect(tree[0].replies[0].id).toBe(child.id);
+  });
+
+  it("only the comment author can manage a non-deleted comment", () => {
+    const ownComment = comment();
+    expect(canManageComment(ownComment, "author-1")).toBe(true);
+    expect(canManageComment(ownComment, "another-user")).toBe(false);
+    expect(canManageComment(ownComment, null)).toBe(false);
+    expect(canManageComment({ ...ownComment, deleted_at: "2026-01-02T00:00:00.000Z" }, "author-1")).toBe(false);
+  });
 });
