@@ -30,9 +30,14 @@ async function isAllowed(request: Request, action: string, email: string) {
   return !email || consume(`${action}:email:${email}`, EMAIL_LIMIT);
 }
 
-function toUser(user: AuthUserRecord) {
-  const { id, email, created_at, user_metadata } = user;
-  return { id, email, created_at, username: user_metadata.username ?? "" };
+async function toUser(user: AuthUserRecord) {
+  const { id, email, created_at } = user;
+  try {
+    const { data } = await createAdminClient().from("profiles").select("username").eq("id", id).maybeSingle();
+    return { id, email, created_at, username: data?.username ?? "" };
+  } catch {
+    return { id, email, created_at, username: "" };
+  }
 }
 
 // login and signup
@@ -60,6 +65,12 @@ export async function POST(request: Request, context: AuthRouteContext) {
   }
 
   if (!email || !password) return fail("Email and password are required.", 400);
+  if (action === "signup" && !/^[^\s@]+@binghamton\.edu$/i.test(email)) {
+    return fail("Use your @binghamton.edu email address.", 400);
+  }
+  if (action === "signup" && (password.length < 8 || password.length > 128 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password))) {
+    return fail("Password must be 8–128 characters and include a letter and a number.", 400);
+  }
   if (action === "signup" && !USERNAME_PATTERN.test(username)) {
     return fail("Username must be 2–24 characters: letters, numbers, and underscores.", 400);
   }
@@ -84,7 +95,7 @@ export async function POST(request: Request, context: AuthRouteContext) {
 
   return NextResponse.json(
     {
-      user: data.user ? toUser(data.user) : null,
+      user: data.user ? await toUser(data.user) : null,
       emailVerificationRequired: action === "signup" && !data.session,
     },
     { status: action === "signup" ? 201 : 200 },
@@ -98,7 +109,7 @@ export async function GET(_request: Request, context: AuthRouteContext) {
   const supabase = await createClient();
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) return NextResponse.json({ user: null }, { status: 401 });
-  return NextResponse.json({ user: toUser(user) });
+  return NextResponse.json({ user: await toUser(user) });
 }
 
 // sign out this device
