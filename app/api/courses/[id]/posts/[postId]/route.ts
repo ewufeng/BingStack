@@ -256,21 +256,52 @@ export async function DELETE(_request: Request, context: CoursePostRouteContext)
     if (post.user_id !== user.id) return fail("You can only delete your own threads.", 403);
     if (post.deleted_at) return fail("This thread has already been deleted.", 409);
 
-    const { data: updatedPost, error: updateError } = await createAdminClient()
-      .from("post")
-      .update({ title: "[deleted]", content: "[deleted]", attachment: null, deleted_at: new Date().toISOString() })
-      .eq("id", postId)
-      .eq("course_id", Number(id))
-      .eq("user_id", user.id)
-      .is("deleted_at", null)
-      .select("id, course_id, user_id, title, content, attachment, created_at, deleted_at, edited_at")
-      .maybeSingle();
+    const admin = createAdminClient();
+    const { count: commentCount, error: commentError } = await admin
+      .from("comment")
+      .select("id", { count: "exact", head: true })
+      .eq("post_id", postId);
 
-    if (updateError) {
-      console.error("Failed to soft-delete thread:", updateError.code);
+    if (commentError) {
+      console.error("Failed to check thread comments before deletion:", commentError.code);
       return fail("Unable to delete the thread right now.", 503);
     }
-    if (!updatedPost) return fail("This thread has already been deleted.", 409);
+
+    let deleted = false;
+    if (commentCount === 0) {
+      const { data: removedPost, error: deleteError } = await admin
+        .from("post")
+        .delete()
+        .eq("id", postId)
+        .eq("course_id", Number(id))
+        .eq("user_id", user.id)
+        .is("deleted_at", null)
+        .select("id")
+        .maybeSingle();
+
+      if (deleteError) {
+        console.error("Failed to remove thread without comments:", deleteError.code);
+        return fail("Unable to delete the thread right now.", 503);
+      }
+      if (!removedPost) return fail("This thread has already been deleted.", 409);
+      deleted = true;
+    } else {
+      const { data: updatedPost, error: updateError } = await admin
+        .from("post")
+        .update({ title: "[deleted]", content: "[deleted]", attachment: null, deleted_at: new Date().toISOString() })
+        .eq("id", postId)
+        .eq("course_id", Number(id))
+        .eq("user_id", user.id)
+        .is("deleted_at", null)
+        .select("id")
+        .maybeSingle();
+
+      if (updateError) {
+        console.error("Failed to soft-delete thread:", updateError.code);
+        return fail("Unable to delete the thread right now.", 503);
+      }
+      if (!updatedPost) return fail("This thread has already been deleted.", 409);
+    }
 
     const attachments = Array.isArray(post.attachment)
       ? post.attachment.filter((item: unknown): item is PostAttachment => Boolean(item) && typeof item === "object")
@@ -289,7 +320,7 @@ export async function DELETE(_request: Request, context: CoursePostRouteContext)
       }
     }
 
-    return NextResponse.json({ post: updatedPost });
+    return NextResponse.json({ deleted });
   } catch (error) {
     console.error("Unexpected error while deleting thread:", error);
     return fail("Unable to delete the thread right now.", 503);

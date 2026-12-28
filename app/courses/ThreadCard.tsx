@@ -48,7 +48,7 @@ export default function ThreadCard({ post, detail = false }: ThreadCardProps) {
 
   async function deleteThread() {
     setMenuOpen(false);
-    if (!window.confirm("Delete this thread? Its replies will remain visible.")) return;
+    if (!window.confirm("Delete this thread? Threads with comments will stay visible with their content removed.")) return;
 
     setPending(true);
     setError("");
@@ -57,6 +57,11 @@ export default function ThreadCard({ post, detail = false }: ThreadCardProps) {
       const body = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(typeof body?.error === "string" ? body.error : "Unable to delete the thread. Try again.");
+      }
+      if (body?.deleted === true) {
+        router.replace(`/courses/${post.course_id}`);
+        router.refresh();
+        return;
       }
       setDeleted(true);
       setEditing(false);
