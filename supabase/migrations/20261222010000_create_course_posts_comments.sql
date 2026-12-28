@@ -1,7 +1,7 @@
 create table public.course (
   id bigint primary key,
   code text,
-  name text,
+  name text
 );
 
 create table public.post (
