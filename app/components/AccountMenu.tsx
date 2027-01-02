@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import Link from "next/link";
 import type { AccountMenuProps } from "../../lib/types";
 
 export default function AccountMenu({ username, onSignedOut }: AccountMenuProps) {
@@ -77,9 +76,9 @@ export default function AccountMenu({ username, onSignedOut }: AccountMenuProps)
         hidden={!open}
         className="absolute end-0 top-full z-30 mt-2 w-40 rounded-md border border-(--color-line) bg-(--color-surface) p-1 text-detail shadow-lg"
       >
-        <Link href="/settings" onClick={() => setOpen(false)} className="block w-full rounded px-3 py-2 text-start font-semibold text-(--color-ink) hover:bg-(--color-surface-soft)">
+        <button type="button" className="block w-full rounded px-3 py-2 text-start text-(--color-muted)" disabled>
           Settings
-        </Link>
+        </button>
         <button
           type="button"
           className="block w-full cursor-pointer rounded px-3 py-2 text-start font-semibold text-(--color-ink) hover:bg-(--color-surface-soft) disabled:opacity-60"
