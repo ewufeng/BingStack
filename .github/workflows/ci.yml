@@ -4,7 +4,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, feat, 'feat/**']
  
 jobs:
   check:
@@ -16,7 +16,7 @@ jobs:
  
       # testing on feat branches
       - name: Merge main locally
-        if: startsWith(github.ref, 'refs/heads/feat/')
+        if: github.ref == 'refs/heads/feat' || startsWith(github.ref, 'refs/heads/feat/')
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
